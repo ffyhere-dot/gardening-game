@@ -50,7 +50,10 @@ try {
   let bytes = 0;
   while (stack.length > 0) {
     const dir = stack.pop()!;
-    chmodSync(dir, 0o755);
+    // /output itself is a mount point owned by root, not by this program's
+    // user (uid 65534): chmod on it fails with EPERM and the run exits 1.
+    // Only the entries inside it are ours to chmod.
+    if (dir !== out) chmodSync(dir, 0o755);
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) stack.push(path);
